@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎆</text></svg>">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026 璀璨记忆跨年夜</title>
+    <style>
+        :root { --gold: #d4af37; --white-soft: rgba(255,255,255,0.7); }
+        body { margin: 0; background: #000; overflow: hidden; font-family: "Microsoft YaHei", sans-serif; color: white; }
+        
+        /* 1. 独立的启动背景层 */
+        #startup-bg {
+            position: fixed; inset: 0; 
+            z-index: 10; 
+            background: linear-gradient(135deg, #1e0a3c 0%, #0a0e27 100%);
+            transition: opacity 1s;
+            pointer-events: none;
+        }
+
+        /* 2. 启动与上传界面 */
+        #ui-layer {
+            position: fixed; inset: 0; 
+            z-index: 100; 
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            background: transparent; 
+            transition: opacity 1s;
+        }
+        .btn-group { display: flex; gap: 20px; margin-top: 30px; }
+        .custom-btn {
+            padding: 15px 35px; border: 2px solid var(--gold); border-radius: 50px;
+            background: rgba(212,175,55,0.1); color: var(--gold); cursor: pointer;
+            transition: all 0.3s; font-weight: bold; font-size: 1.1rem;
+            box-shadow: 0 0 20px rgba(212,175,55,0.3);
+            backdrop-filter: blur(5px); 
+            background: rgba(0, 0, 0, 0.4); 
+        }
+        .custom-btn:hover {
+            background: var(--gold); color: #000;
+            box-shadow: 0 0 30px var(--gold);
+            transform: scale(1.05);
+        }
+        #start-btn {
+            font-size: 1.8rem; margin-top: 50px; border-width: 3px;
+            padding: 20px 50px;
+            animation: pulse 2s infinite;
+            backdrop-filter: blur(5px);
+            background: rgba(0, 0, 0, 0.4);
+        }
+        #start-btn:hover {
+            background: var(--gold);
+            color: #000;
+            box-shadow: 0 0 50px var(--gold);
+            transform: scale(1.1);
+        }
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 20px rgba(212,175,55,0.3); }
+            50% { box-shadow: 0 0 40px rgba(212,175,55,0.8); }
+        }
+
+        h1, p { text-shadow: 0 0 10px rgba(0,0,0,0.8), 0 0 20px rgba(0,0,0,0.5); }
+
+        /* 放飞气球效果 */
+        #decoration-layer {
+            position: fixed; inset: 0; pointer-events: none; z-index: 35;
+        }
+
+        .balloon {
+            position: absolute;
+            width: 60px; height: 75px;
+            background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.95), var(--balloon-color));
+            border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+            box-shadow: inset -5px -5px 15px rgba(0,0,0,0.3), 0 0 15px rgba(255,255,255,0.3);
+            bottom: -150px; opacity: 0; 
+            animation: floatUp ease-in infinite;
+        }
+        .balloon::after {
+            content: ''; position: absolute; bottom: -45px; left: 50%; width: 1px; height: 50px;
+            background: linear-gradient(to bottom, rgba(255,255,255,0.8), rgba(255,255,255,0.2));
+            transform: translateX(-50%) rotate(0deg); animation: sway 3s ease-in-out infinite alternate;
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(0.8) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.95; transform: scale(1) rotate(0deg); }
+            25% { transform: translateY(-10vh) rotate(2deg); }
+            50% { transform: translateY(-40vh) rotate(-3deg) scale(0.95); }
+            75% { transform: translateY(-70vh) rotate(1deg) scale(0.9); }
+            100% { transform: translateY(-120vh) rotate(8deg) scale(0.85); opacity: 0; }
+        }
+        @keyframes sway {
+            0% { transform: translateX(-50%) rotate(-8deg); height: 40px; }
+            100% { transform: translateX(-50%) rotate(8deg); height: 50px; }
+        }
+
+        .upload-blessing {
+            position: absolute; color: rgba(255,255,255,0.4); font-weight: bold; font-size: 1.5rem;
+            animation: drift linear infinite; text-shadow: 0 0 8px rgba(255,255,255,0.3);
+        }
+        @keyframes drift {
+            0% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.8; }
+            90% { opacity: 0.6; }
+            100% { transform: translate(calc(100px * var(--dir-x)), -110vh) rotate(calc(10deg * var(--dir-y))); opacity: 0; }
+        }
+
+        /* 3. 背景媒体浮动层 */
+        #media-container { 
+            position: fixed; inset: 0; pointer-events: none; z-index: 20; overflow: hidden; 
+        }
+        .floating-media {
+            position: absolute; opacity: 0; transition: opacity 0.5s ease-in;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5); border: 2px solid rgba(255,255,255,0.2);
+            filter: sepia(0.2) contrast(1.1);
+        }
+        .floating-lang {
+            position: absolute; color: rgba(255,255,255,0.15); font-weight: bold;
+            white-space: nowrap; pointer-events: none; font-size: 1.2rem;
+        }
+
+        /* Canvas */
+        canvas { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
+        
+        /* 上传时的装饰烟花 */
+        #upload-canvas { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
+
+        /* 🎵 音乐播放器容器 */
+        #music-wrapper {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 9999; 
+            transition: opacity 0.5s ease;
+            opacity: 1; /* 默认显示 */
+        }
+
+        .music-hidden {
+            opacity: 0 !important;
+            pointer-events: none !important;
+        }
+
+        .hide-hint {
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 12px;
+            margin-top: 5px;
+            text-shadow: 0 0 2px #000;
+            cursor: pointer;
+        }
+        .hide-hint:hover {
+            color: var(--gold);
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="startup-bg"></div>
+
+    <div id="ui-layer">
+        <h1 style="color:var(--gold); font-size: 3rem; text-shadow: 0 0 20px rgba(212,175,55,0.5);">🎊 2026 璀璨记忆跨年夜 🎊</h1>
+        <p style="font-size: 1.3rem; color: rgba(255,255,255,0.8); margin-top: 20px;">✨ 上传您的美好回忆，让它们在烟花中闪耀 ✨</p>
+        <div class="btn-group">
+            <button class="custom-btn" onclick="document.getElementById('img-input').click()">📸 添加回忆照片</button>
+            <button class="custom-btn" onclick="document.getElementById('vid-input').click()">🎬 添加回忆视频</button>
+        </div>
+        <input type="file" id="img-input" multiple accept="image/*" hidden>
+        <input type="file" id="vid-input" multiple accept="video/*" hidden>
+        <p id="upload-status" style="margin-top: 20px; color: var(--gold); font-size: 1.1rem; text-shadow: 0 0 5px #000000;"></p>
+        <button id="start-btn" class="custom-btn">🎆 开启璀璨跨年 🎆</button>
+    </div>
+
+    <div id="music-wrapper">
+        <div id="netease-iframe-container">
+            <iframe id="music-iframe" 
+                    frameborder="no" border="0" marginwidth="0" marginheight="0" 
+                    width="330" height="86" 
+                    src="https://music.163.com/outchain/player?type=2&id=1869248652&auto=1&height=66"
+                    allow="autoplay *; fullscreen *;">
+            </iframe>
+        </div>
+        <div class="hide-hint" onclick="toggleMusicVisibility()">按 "H" 键或点此隐藏/显示</div>
+    </div>
+
+    <div id="decoration-layer"></div>
+
+    <div id="media-container"></div>
+    <canvas id="canvas"></canvas>
+    <canvas id="upload-canvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const mediaContainer = document.getElementById('media-container');
+        const decorationLayer = document.getElementById('decoration-layer');
+        const startBtn = document.getElementById('start-btn');
+        
+        let width, height;
+        let rockets = [], particles = [], textParticles = [];
+        let mediaElements = [];
+        let mediaPool = []; 
+        let displayedMedia = []; 
+        const MAX_DISPLAYED = 12; 
+        let sequenceIndex = 0;
+const sequence = [
+  "5", "4", "3", "2", "1",
+  "2026",
+  "新年快乐",
+  "愿我们",
+  "新的一年",
+  "好运+1",
+  "幸福+1",
+  "健康+1",
+  "财富+∞",
+  "快乐+∞",
+  "收获+∞",
+  "平安喜乐",
+  "万事顺意",
+  "我们是最棒的",
+  "我们在一起","就会了不起",
+  "相信相信的力量",
+  "加油！"
+];        
+        let countdownInterval = null;
+        let countdownElement = null;
+        let isTransitioning = false;
+        
+        // --- 🎵 音乐控制逻辑 ---
+        let musicStarted = false;
+
+        function toggleMusicVisibility() {
+            const wrapper = document.getElementById('music-wrapper');
+            if (wrapper) {
+                wrapper.classList.toggle('music-hidden');
+            }
+        }
+
+        // 🎵 核心修复：点击任意位置时，通过加时间戳强制刷新 iframe，触发浏览器允许的自动播放
+        function startMusicOnInteraction() {
+            if (musicStarted) return; 
+            musicStarted = true;
+
+            const iframe = document.getElementById('music-iframe');
+            if(iframe) {
+                // 获取当前 src，去掉旧的时间戳（如果有）
+                let src = iframe.src;
+                if(src.indexOf('&t=') > -1) {
+                    src = src.split('&t=')[0];
+                }
+                // 加上新的时间戳，欺骗浏览器这是一次新的用户请求
+                iframe.src = src + '&t=' + Date.now();
+            }
+            
+            // 移除监听器，避免每次点击都刷新导致音乐重头开始
+            document.removeEventListener('click', startMusicOnInteraction);
+            document.removeEventListener('touchstart', startMusicOnInteraction);
+        }
+
+        // 🟢 全局监听
+        document.addEventListener('click', startMusicOnInteraction);
+        document.addEventListener('touchstart', startMusicOnInteraction);
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key.toLowerCase() === 'h') {
+                toggleMusicVisibility();
+            }
+        });
+        // ----------------------
+
+        function initNewYearCountdown() {
+            if (countdownElement) return;
+            countdownElement = document.createElement('div');
+            countdownElement.id = 'new-year-countdown';
+            countdownElement.style.cssText = `
+                position: fixed; top: 20px; right: 20px; color: #ffd700; font-size: 1.5rem; font-weight: bold;
+                text-shadow: 0 0 10px rgba(255,215,0,0.5); z-index: 2000; background: rgba(0,0,0,0.6);
+                padding: 10px 20px; border-radius: 10px; border: 2px solid rgba(255,215,0,0.3);
+                display: block; box-shadow: 0 0 20px rgba(212,175,55,0.2); font-family: 'Microsoft YaHei', sans-serif;
+            `;
+            document.body.appendChild(countdownElement);
+            updateCountdown();
+            countdownInterval = setInterval(updateCountdown, 1000);
+        }
+        
+        // const debugTargetTime = new Date(Date.now() + 15000); 
+
+        function updateCountdown() {
+            const now = new Date();
+            const nextNewYear = new Date(2026, 0, 1, 0, 0, 0, 0);
+            // const nextNewYear = debugTargetTime; 
+
+            const diff = nextNewYear - now;
+            
+            if (diff > 0 && diff <= 5300 && !isTransitioning) {
+                startBtn.click();
+            }
+
+            if (diff <= 0) {
+                if (countdownElement) {
+                    countdownElement.textContent = "🎉 2026 元旦快乐！🎉";
+                    countdownElement.style.color = '#ff4500';
+                    countdownElement.style.borderColor = '#ff4500';
+                    countdownElement.style.fontSize = '2rem';
+                }
+                if (countdownInterval) clearInterval(countdownInterval);
+                return;
+            }
+            
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+            
+            if (countdownElement) {
+                countdownElement.textContent = `2026 倒计时: ${days}天 ${hours.toString().padStart(2,'0')}:${minutes.toString().padStart(2,'0')}:${seconds.toString().padStart(2,'0')}`;
+            }
+        }
+        
+        function toggleCountdown(show) {
+            if (countdownElement) {
+                countdownElement.style.display = show ? 'block' : 'none';
+            }
+        }
+        
+        const languages = ["Happy New Year", "Feliz Año Nuevo", "明けましておめでとう", "새해 복 많이 받으세요", "Bonne Année", "Frohes Neues Jahr", "С Новым Годом", "新年おめでとう", "Sretna Nova Godina", "Gelukkig Nieuwjaar"];
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        function createMediaElement(src, type) {
+            const el = document.createElement(type === 'image' ? 'img' : 'video');
+            el.src = src;
+            el.className = 'floating-media';
+            if(type === 'video') { el.muted = true; el.loop = true; }
+            mediaPool.push({ dom: el, type: type, isDisplayed: false });
+        }
+
+        function showMedia(mediaItem) {
+            if(mediaItem.isDisplayed) return;
+            const el = mediaItem.dom;
+            if(mediaItem.type === 'video') { el.muted = true; el.loop = true; el.play().catch(e => console.log("Video autoplay blocked", e)); }
+
+            const size = Math.random() * 200 + 110;
+            const leftPos = Math.random() * 100 + 20;
+            const topPos = Math.random() * 100 +20;
+
+            el.style.width = size + 'px';
+            el.style.left = leftPos + '%';
+            el.style.top = topPos + '%';
+            el.style.transform = `rotate(${(Math.random()-0.5)*40}deg)`;
+            el.style.opacity = '0';
+            el.style.position = 'absolute';
+            mediaContainer.appendChild(el);
+
+            const mediaObj = { dom: el, mediaItem: mediaItem, vx: (Math.random() - 0.5) * 0.5, vy: (Math.random() - 0.5) * 0.5, x: leftPos, y: topPos };
+            mediaElements.push(mediaObj);
+            displayedMedia.push(mediaObj);
+            mediaItem.isDisplayed = true;
+            el.offsetHeight; 
+            requestAnimationFrame(() => { el.style.opacity = '0.7'; });
+            startFloatingAnimation();
+        }
+
+        let floatingInterval = null;
+        function startFloatingAnimation() {
+            if(floatingInterval) return; 
+            floatingInterval = setInterval(() => {
+                mediaElements.forEach(m => {
+                    if(!m.mediaItem) return;
+                    m.x += m.vx; m.y += m.vy;
+                    if(m.x < 0 || m.x > 90) m.vx *= -1;
+                    if(m.y < 0 || m.y > 90) m.vy *= -1;
+                    m.dom.style.left = m.x + '%'; m.dom.style.top = m.y + '%';
+                    if(m.dom.classList.contains('floating-media')) { if(m.dom.style.opacity < 0.1) m.dom.style.opacity = 0.7; }
+                });
+            }, 30);
+        }
+
+        function hideMedia(mediaObj) {
+            mediaObj.dom.style.opacity = 0;
+            setTimeout(() => {
+                if(mediaObj.dom.parentNode) mediaObj.dom.parentNode.removeChild(mediaObj.dom);
+                if(mediaObj.mediaItem.type === 'video') mediaObj.mediaItem.dom.pause();
+                mediaObj.mediaItem.isDisplayed = false;
+            }, 2000);
+            const idx1 = mediaElements.indexOf(mediaObj); if(idx1 > -1) mediaElements.splice(idx1, 1);
+            const idx2 = displayedMedia.indexOf(mediaObj); if(idx2 > -1) displayedMedia.splice(idx2, 1);
+        }
+
+        function rotateMedia() {
+            if(mediaPool.length === 0) return;
+            while(displayedMedia.length < Math.min(MAX_DISPLAYED, mediaPool.length)) {
+                const available = mediaPool.filter(m => !m.isDisplayed);
+                if(available.length > 0) showMedia(available[Math.floor(Math.random() * available.length)]);
+                else break;
+            }
+            if(mediaPool.length > MAX_DISPLAYED && displayedMedia.length > 0) {
+                hideMedia(displayedMedia[0]);
+                setTimeout(() => {
+                    const available = mediaPool.filter(m => !m.isDisplayed);
+                    if(available.length > 0) showMedia(available[Math.floor(Math.random() * available.length)]);
+                }, 1000);
+            }
+        }
+
+        document.getElementById('img-input').onchange = (e) => { Array.from(e.target.files).forEach(file => { createMediaElement(URL.createObjectURL(file), 'image'); showMediaImmediately(); }); updateUploadStatus(); };
+        document.getElementById('vid-input').onchange = (e) => { Array.from(e.target.files).forEach(file => { createMediaElement(URL.createObjectURL(file), 'video'); showMediaImmediately(); }); updateUploadStatus(); };
+
+        function showMediaImmediately() {
+            const available = mediaPool.filter(m => !m.isDisplayed);
+            if(available.length > 0) {
+                for(let i = 0; i < Math.min(available.length, MAX_DISPLAYED - displayedMedia.length); i++) {
+                    const mediaItem = available[i];
+                    if (mediaItem.type === 'image') {
+                        const img = mediaItem.dom;
+                        if (img.complete) showMedia(mediaItem);
+                        else { img.onload = () => showMedia(mediaItem); img.onerror = () => console.error('图片加载失败'); }
+                    } else showMedia(mediaItem);
+                }
+            }
+        }
+
+        function updateUploadStatus() {
+            const statusEl = document.getElementById('upload-status');
+            if(statusEl && mediaPool.length > 0) statusEl.textContent = `✅ 已上传 ${mediaPool.length} 个回忆素材`;
+        }
+
+        function initBackgroundText() {
+            languages.forEach(text => {
+                const el = document.createElement('div');
+                el.className = 'floating-lang';
+                el.innerText = text;
+                el.style.left = Math.random() * 80 + '%';
+                el.style.top = Math.random() * 80 + '%';
+                mediaContainer.appendChild(el);
+                mediaElements.push({ dom: el, vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3, x: parseFloat(el.style.left), y: parseFloat(el.style.top) });
+            });
+        }
+
+        class Particle {
+            constructor(x, y, hue, isText, targetX, targetY) {
+                this.x = x; this.y = y; this.hue = hue;
+                this.isText = isText; this.targetX = targetX; this.targetY = targetY;
+                this.alpha = 1; this.decay = Math.random() * 0.008 + 0.005;
+                this.velocity = { x: (Math.random()-0.5)*6, y: (Math.random()-0.5)*6 };
+                this.size = this.isText ? 1.5 : (Math.random() * 3 + 1.5);
+            }
+            draw() {
+                ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                const lightness = this.isText ? 80 : 50;
+                ctx.fillStyle = `hsla(${this.hue}, 50%, ${lightness}%, ${this.alpha})`;
+                ctx.fill();
+                if(!this.isText && this.alpha > 0.5) {
+                    ctx.beginPath(); ctx.arc(this.x, this.y, this.size * 1.5, 0, Math.PI * 2);
+                    ctx.fillStyle = `hsla(${this.hue}, 40%, ${lightness}%, ${this.alpha * 0.3})`;
+                    ctx.fill();
+                }
+            }
+            update() {
+                if(this.isText) { this.x += (this.targetX - this.x) * 0.08; this.y += (this.targetY - this.y) * 0.08; }
+                else { this.velocity.y += 0.03; this.x += this.velocity.x * 0.8; this.y += this.velocity.y * 0.8; this.alpha -= this.decay; }
+            }
+        }
+
+        function getTextPoints(text) {
+            const points = []; const tempCanvas = document.createElement('canvas'); const tCtx = tempCanvas.getContext('2d');
+            tempCanvas.width = width; tempCanvas.height = height;
+            const size = Math.min(width/4, 200);
+            tCtx.font = `bold ${size}px Arial`; tCtx.textAlign = 'center'; tCtx.textBaseline = 'middle';
+            tCtx.fillText(text, width/2, height/2);
+            const data = tCtx.getImageData(0,0,width,height).data;
+            const gap = 5; 
+            for(let y=0; y<height; y+=gap) for(let x=0; x<width; x+=gap) if(data[(y*width+x)*4+3] > 250) points.push({x,y});
+            return points;
+        }
+
+        function createTextFirework(text) {
+            const pts = getTextPoints(text);
+            const hue = Math.random() > 0.5 ? 350 : 45; 
+            textParticles = pts.map(p => new Particle(width/2, height, hue, true, p.x, p.y));
+            for(let i = 0; i < 2; i++) setTimeout(() => {
+                const x = Math.random() * width; const y = Math.random() * height / 2; const randomHue = Math.random() * 360;
+                for(let j = 0; j < 80; j++) particles.push(new Particle(x, y, randomHue, false));
+            }, i * 200);
+        }
+
+        function loop() {
+            ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = 'rgba(0, 0, 0, 0.2)'; ctx.fillRect(0, 0, width, height);
+            ctx.globalCompositeOperation = 'lighter';
+            mediaElements.forEach(m => {
+                m.x += m.vx; m.y += m.vy;
+                if(m.x < 0 || m.x > 90) m.vx *= -1; if(m.y < 0 || m.y > 90) m.vy *= -1;
+                m.dom.style.left = m.x + '%'; m.dom.style.top = m.y + '%';
+            });
+            particles = particles.filter(p => p.alpha > 0); particles.forEach(p => { p.update(); p.draw(); });
+            textParticles.forEach(p => { p.update(); p.draw(); });
+            if(sequenceIndex >= 5 && Math.random() < 0.08) {
+                const x = Math.random()*width, y = Math.random()*height/2; const hue = Math.random()*360;
+                for(let i=0; i<80; i++) particles.push(new Particle(x, y, hue, false));
+            }
+            requestAnimationFrame(loop);
+        }
+
+        function runSequence() {
+            if(sequenceIndex < sequence.length) {
+                const text = sequence[sequenceIndex]; 
+                createTextFirework(text);
+                
+                if(text === "2026") {
+                    for(let i = 0; i < 8; i++) setTimeout(() => {
+                        const x = Math.random() * width; const y = Math.random() * height * 0.5; const hue = Math.random() * 360;
+                        for(let j = 0; j < 80; j++) particles.push(new Particle(x, y, hue, false));
+                    }, i * 300);
+                    spawnDecorations();
+                }
+
+                sequenceIndex++;
+                if(text === "加油！") setTimeout(() => { textParticles = []; }, 3000);
+                setTimeout(runSequence, sequenceIndex <= 5 ? 1200 : 2500);
+            }
+        }
+
+        let uploadFireworks = []; let uploadAnimating = true;
+
+        function spawnDecorations() {
+            const container = document.getElementById('decoration-layer');
+            if(!container) return;
+
+            const balloonColors = ['#ffd700', '#ff4500', '#ff6b9d', '#4d88ff', '#9d4edd', '#ffaa33'];
+            for(let i = 0; i < 25; i++) {
+                const balloon = document.createElement('div'); balloon.className = 'balloon';
+                balloon.style.left = Math.random() * 100 + '%'; balloon.style.bottom = '-150px';
+                balloon.style.setProperty('--balloon-color', balloonColors[Math.floor(Math.random() * balloonColors.length)]);
+                balloon.style.animationDelay = Math.random() * 2 + 's'; 
+                balloon.style.animationDuration = Math.random() * 4 + 10 + 's'; 
+                balloon.style.width = (Math.random() * 20 + 50) + 'px'; balloon.style.height = (Math.random() * 20 + 65) + 'px';
+                container.appendChild(balloon);
+            }
+
+            const blessings = ["Happy New Year", "新年快乐", "Bonne Année", "Feliz Año Nuevo","❤️","💖", "🎊", "🎉", "✨", "🎆", "🎈", "明けましておめでとう", "새해 복 많이 받으세요", "С Новым Годом", "Gelukkig Nieuwjaar", "2026", "福", "樂", "财", "安", "康", "顺", "發", "旺", "🎇", "🧧", "🏮"];
+            for(let i = 0; i < 30; i++) {
+                const blessing = document.createElement('div'); blessing.className = 'upload-blessing';
+                blessing.textContent = blessings[Math.floor(Math.random() * blessings.length)];
+                blessing.style.left = Math.random() * 100 + '%'; blessing.style.bottom = '0px';
+                blessing.style.setProperty('--dir-x', Math.random() > 0.5 ? 1 : -1); blessing.style.setProperty('--dir-y', Math.random() > 0.5 ? 1 : -1);
+                blessing.style.fontSize = (Math.random() * 20 + 16) + 'px'; blessing.style.color = `rgba(255, ${Math.random() * 155 + 100}, ${Math.random() * 100}, 0.7)`;
+                blessing.style.animationDuration = (Math.random() * 5 + 12) + 's'; blessing.style.animationDelay = Math.random() * 3 + 's'; blessing.style.opacity = '0';
+                container.appendChild(blessing);
+            }
+
+            const symbols = ['🎈', '✨', '🎇', '🧨', '🎁', '🎀', '🎗️', '🏆', '🥇', '⭐', '🌟', '💫', '🌈', '☄️', '🌠', '🎄', '🎋', '🎍', '🎎', '🎏'];
+            for(let i = 0; i < 15; i++) {
+                const symbol = document.createElement('div'); symbol.className = 'upload-blessing';
+                symbol.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+                symbol.style.left = Math.random() * 100 + '%'; symbol.style.bottom = '0px';
+                symbol.style.setProperty('--dir-x', Math.random() > 0.5 ? 1 : -1); symbol.style.setProperty('--dir-y', Math.random() > 0.5 ? 1 : -1);
+                symbol.style.fontSize = (Math.random() * 30 + 20) + 'px'; symbol.style.animationDuration = (Math.random() * 4 + 8) + 's';
+                symbol.style.animationDelay = Math.random() * 2 + 's'; symbol.style.opacity = '0';
+                container.appendChild(symbol);
+            }
+        }
+
+        function initUploadDecorations() {
+            spawnDecorations();
+            startUploadFireworks();
+        }
+
+        function startUploadFireworks() {
+            const uploadCanvas = document.getElementById('upload-canvas'); const uploadCtx = uploadCanvas.getContext('2d');
+            uploadCanvas.width = window.innerWidth; uploadCanvas.height = window.innerHeight;
+            function animateUploadFireworks() {
+                if(!uploadAnimating) return;
+                uploadCtx.globalCompositeOperation = 'destination-out'; uploadCtx.fillStyle = 'rgba(0, 0, 0, 0.15)';
+                uploadCtx.fillRect(0, 0, uploadCanvas.width, uploadCanvas.height); uploadCtx.globalCompositeOperation = 'lighter';
+                if(Math.random() < 0.03) {
+                    const x = Math.random() * uploadCanvas.width; const y = Math.random() * uploadCanvas.height * 0.6; const hue = Math.random() * 360;
+                    for(let i = 0; i < 60; i++) uploadFireworks.push(new Particle(x, y, hue, false));
+                }
+                uploadFireworks = uploadFireworks.filter(p => p.alpha > 0);
+                uploadFireworks.forEach(p => { p.update(); uploadCtx.beginPath(); uploadCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2); uploadCtx.fillStyle = `hsla(${p.hue}, 100%, 60%, ${p.alpha})`; uploadCtx.fill(); });
+                requestAnimationFrame(animateUploadFireworks);
+            }
+            animateUploadFireworks();
+        }
+
+        window.addEventListener('load', () => { 
+            initUploadDecorations(); 
+            initNewYearCountdown(); 
+            toggleCountdown(true); 
+        });
+
+        startBtn.onclick = () => {
+            // 确保音乐已经尝试加载（如果之前没点过屏幕）
+            startMusicOnInteraction();
+
+            if(isTransitioning) return;
+            isTransitioning = true;
+
+            uploadAnimating = false;
+            if(floatingInterval) { clearInterval(floatingInterval); floatingInterval = null; }
+            
+            document.getElementById('decoration-layer').innerHTML = '';
+
+            document.getElementById('ui-layer').style.opacity = 0;
+            document.getElementById('startup-bg').style.opacity = 0; 
+            
+            toggleCountdown(false);
+
+            setTimeout(() => { 
+                document.getElementById('ui-layer').remove(); 
+                document.getElementById('startup-bg').remove(); 
+                document.getElementById('upload-canvas').style.display = 'none'; 
+            }, 1000);
+            
+            initBackgroundText(); loop(); runSequence(); rotateMedia();
+            setInterval(() => { rotateMedia(); }, 3000);
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎆</text></svg>">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026 璀璨记忆跨年夜</title>
+    <style>
+        :root { --gold: #d4af37; --white-soft: rgba(255,255,255,0.7); }
+        body { margin: 0; background: #000; overflow: hidden; font-family: "Microsoft YaHei", sans-serif; color: white; }
+        
+        /* 1. Background Layer */
+        #startup-bg {
+            position: fixed; inset: 0; z-index: 10; 
+            background: linear-gradient(135deg, #1e0a3c 0%, #0a0e27 100%);
+            transition: opacity 1s; pointer-events: none;
+        }
+
+        /* 2. Main Video Layer (Background) */
+        #central-video-layer {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 15; opacity: 0; transition: opacity 2s ease-in-out;
+            pointer-events: none; overflow: hidden;
+        }
+        #main-video-player {
+            width: 100%; height: 100%; object-fit: cover; border: none; box-shadow: none;
+        }
+
+        /* 3. Floating Memories Container (HTML Elements, NOT Canvas) */
+        #media-container { 
+            position: fixed; inset: 0; pointer-events: none; z-index: 20; 
+            overflow: hidden; 
+        }
+        /* Style for floating images/videos */
+        .floating-media {
+            position: absolute; 
+            opacity: 0; 
+            transition: opacity 1s ease-in;
+            box-shadow: 0 0 20px rgba(255,215,0,0.4); 
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 10px;
+            object-fit: cover;
+            will-change: transform, opacity; /* Performance optimization */
+        }
+        .floating-lang {
+            position: absolute; color: rgba(255,255,255,0.3); font-weight: bold;
+            white-space: nowrap; pointer-events: none; font-size: 1.5rem;
+            text-shadow: 0 0 10px rgba(255,255,255,0.5);
+        }
+
+        /* 4. Canvas for Fireworks Only */
+        canvas { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
+
+        /* 5. UI Layer */
+        #ui-layer {
+            position: fixed; inset: 0; z-index: 100; 
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            background: transparent; transition: opacity 1s;
+        }
+        #start-btn {
+            font-size: 1.8rem; margin-top: 40px; border-width: 3px; padding: 20px 50px;
+            border: 2px solid var(--gold); border-radius: 50px;
+            background: rgba(0, 0, 0, 0.6); color: var(--gold); cursor: pointer;
+            box-shadow: 0 0 20px rgba(212,175,55,0.3); backdrop-filter: blur(5px);
+            animation: pulse 2s infinite; font-weight: bold;
+        }
+        #start-btn:hover { background: var(--gold); color: #000; box-shadow: 0 0 50px var(--gold); transform: scale(1.1); }
+        @keyframes pulse { 0%, 100% { box-shadow: 0 0 20px rgba(212,175,55,0.3); } 50% { box-shadow: 0 0 40px rgba(212,175,55,0.8); } }
+
+        /* Other UI elements */
+        h1 { font-size: 3rem; text-shadow: 0 0 20px rgba(212,175,55,0.5); color: var(--gold); text-align: center; }
+        p { font-size: 1.3rem; color: rgba(255,255,255,0.8); text-shadow: 0 0 10px rgba(0,0,0,0.8); margin-top: 20px; text-align: center; }
+        .upload-status { margin-top: 20px; color: var(--gold); font-size: 1.1rem; text-shadow: 0 0 5px #000; min-height: 1.5em; text-align: center;}
+
+        /* Music Player & Controls */
+        #music-wrapper { position: fixed; top: 20px; left: 20px; z-index: 9999; background: rgba(0,0,0,0.3); border-radius: 8px; backdrop-filter: blur(4px); padding: 5px; border: 1px solid rgba(255,255,255,0.1); transition: opacity 0.5s; }
+        .music-hidden { opacity: 0; pointer-events: none; }
+        #fullscreen-btn { position: fixed; top: 20px; right: 20px; z-index: 9999; width: 40px; height: 40px; background: rgba(0,0,0,0.4); border: 1px solid var(--gold); border-radius: 50%; color: var(--gold); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 20px; }
+        
+        /* Decorations */
+        #decoration-layer { position: fixed; inset: 0; pointer-events: none; z-index: 35; }
+        .balloon { position: absolute; width: 60px; height: 75px; background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.95), var(--gold)); border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%; bottom: -150px; opacity: 0; animation: floatUp 15s linear infinite; }
+        @keyframes floatUp { 0% { transform: translateY(0) scale(0.8); opacity: 0; } 10% { opacity: 0.9; } 100% { transform: translateY(-120vh) scale(1); opacity: 0; } }
+        
+        /* Countdown */
+        #new-year-countdown { position: fixed; top: 20px; right: 80px; color: #ffd700; font-size: 1.5rem; font-weight: bold; text-shadow: 0 0 10px rgba(255,215,0,0.5); z-index: 2000; background: rgba(0,0,0,0.6); padding: 10px 20px; border-radius: 10px; border: 2px solid rgba(255,215,0,0.3); display: none; }
+    </style>
+</head>
+<body>
+
+    <div id="startup-bg"></div>
+
+    <div id="central-video-layer">
+        <video id="main-video-player" muted loop playsinline>
+            您的浏览器不支持视频播放。
+        </video>
+    </div>
+
+    <div id="media-container"></div>
+
+    <canvas id="canvas"></canvas>
+
+    <div id="ui-layer">
+        <h1>🎊 2026 璀璨记忆跨年夜 🎊</h1>
+        <p id="main-hint">✨ 收到了来自“神秘好友”的璀璨回忆 ✨</p>
+        <div class="upload-status" id="upload-status"></div>
+        <button id="start-btn">🎆 开启璀璨跨年 🎆</button>
+    </div>
+
+    <div id="music-wrapper">
+        <iframe id="music-iframe" frameborder="no" border="0" marginwidth="0" marginheight="0" width="280" height="86" src="https://music.163.com/outchain/player?type=2&id=1869248652&auto=1&height=66"></iframe>
+    </div>
+    <div id="fullscreen-btn" onclick="toggleFullScreen()">⛶</div>
+    <div id="decoration-layer"></div>
+    <div id="new-year-countdown"></div>
+
+    <script>
+        // ============================================================
+        // 🔥 MEMORY DATA (Hardcoded for stability)
+        // ============================================================
+        const MEMORIES = [
+            "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179552/unwbxh91qu50xfrsukre.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179553/sogxcn63muunrb6ke2j0.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179554/h3ayh1i5ws5pcj0s0lg2.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179554/zpayh9y7xho7cqlzesry.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179555/jeiiay4cplsslx180vpe.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179556/uu6lqpywwenwh386foiy.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179557/sbvi4yoneuekmw4ytvha.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179558/pl1xaaxeho09xtmqsalie.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179559/dwnq6d8op1zdjhrfboq7.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179560/fgwnwhfgfumtt7xw5nlw0.jpg",
+            "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179560/kppjurezwnxpmwhih7fy.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179561/yl5s7a8hrld3ppul3uwt.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179567/boe0qxjqdtn3elw8r5cv.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179568/fipuw1uqv5xmcm4cb3a7.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179569/ksfzxgc09rrhaurmcwye.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179570/stt6sgvyjg1pvw2yvd82.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179571/bt21i9mi3uqienyyk6vk.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179573/jp6lxe8chvhesevnvwoa.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179573/dpuka19pqtbgpzhchdeu.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179574/mu3nryrdryfgb7lqhfl.jpg",
+            "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179575/nkvsxilzcdua3zvsmq7o.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179576/eslreabwmjl5afh3xjf9.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179576/h7hjl3epktot0dwbkf9x.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179577/mexuona1fwdy8damnlu7.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179578/venpaenb8yl8ipttgnn7.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179579/hqfg5ienaklfwrergvc.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179579/p1w1ssdrysva8eelhrjlg.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179580/zj6isbmg7yajaupjg3fi.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179581/bzzepl4vic8rlsgx9h1v.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179581/oqbulkldmx0qijf0a2at.jpg",
+            "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179582/ne0osu447yzcbie7uksd.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179583/gyn5yhm2a8eqzas015xp.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179583/fh5v32gwoauukiymmgyd.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179584/nttqwfpfanagurm57l6.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179585/fkqqdplejvsvqkhl2g22.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179586/wsopvwysqidemnrenvy7.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179586/bxeysvzcrzy7ikcbhuvd.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179588/t6wdgscwkjf56rltsue4.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179589/lybr11l6tbaq2opwoxzg.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179590/afqdamcsgoncw3ec4jsw.jpg",
+            "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179590/hroqk7kt32lodrxkgs0e.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179591/igednxi59612vwkk4jfi.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179592/axaeezkxoguwrxbrebbj.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179593/wrtglaywjldtwmujik4b.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179593/uoblrboi72ld4ywcr37x.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179594/xtqo3q2z0zdiikhgf0nd.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179595/poxsznqmx1taem7kovr1.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179595/chpk9kmd0dvgwvxwua4c.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179596/ceohseuoxfgyjfkvv0wk.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179597/qnmonplib5p5iyzsa0re.jpg",
+            "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179598/jwmxgdzvscgnbfklkkse.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179599/mhz7aqtceupbetws0fay.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179599/qnvj0f6qchksgfifgpiy.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179600/lmjxm4qqg6tgixewa05k.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179600/nblmd6xhsff9rimnmh6p.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179601/nfdv3hgb6dn2mfalhu5o.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179602/n0rn3pbkzh8oqjzcfyln.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179603/y8zu5ekbsjxtaogmwzyk.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179604/gl9c0wymp0llyteyiiq6.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179605/j53zshzajpuwxfozaszs.jpg",
+            "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179607/qftmf10xi224ncwxxstb.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179607/rvwj1gyejvkjgywsirso.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179608/qp7ckplv2o6y2w1rojhm.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179609/psx3invpeyccpfm3aoey.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179610/qonmstz1dahtzlka5kzy.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179611/yhzuxo0vndaqe9ccpot6.png", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179612/afrtlnawrg03i2dp1tlv.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179613/sjpjpugxtfzjbgnk6kdd7.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179614/tms282f1kbhkcq9udjb6.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179614/lpqll8ixidpapwemws0q.jpg",
+            "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179615/qy9jdfvtd3toyhh8blio.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179616/u14byguv6rxcs8uisn7e.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179617/avuwxystlqkoaffkipb.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179617/necgvwqs9w9gd7ucm9mw.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179618/psz9xm5t391vbrycugx2.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179619/kru9lglub7k1jb096mfs.png", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179620/ygwpj8hwrqu4woxxueeh.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179620/ufqr2rsjvfsfeketwbvo.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179621/gqrztffnxobcqzu3nvwn.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179621/git4obfxpznltaen0jrs.jpg",
+            "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179622/vobr0abgj2hqtfj1lcho.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179623/glwtrtgww5wmkrirdk59.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179623/sia4n5mvkmczdzewu0bn.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179624/qebkhqvg7x3ahzsiy9qt.jpg", "https://res.cloudinary.com/dhbod1bpw/image/upload/v1767179625/v7a9ykrs0w47zak3coys.jpg", 
+            "https://res.cloudinary.com/dhbod1bpw/video/upload/v1767179718/sujnxingmvatozslk8wm.mp4", "https://res.cloudinary.com/dhbod1bpw/video/upload/v1767179719/hpjcfd1kmjui2zxiakhb.mp4", "https://res.cloudinary.com/dhbod1bpw/video/upload/v1767179720/retnwtcscjoxqhq1imxi.mp4", "https://res.cloudinary.com/dhbod1bpw/video/upload/v1767179722/xh6d9cll5bda3nf8dmtv.mp4", "https://res.cloudinary.com/dhbod1bpw/video/upload/v1767179723/cr1ikhdqyeqbfrsqm6zt.mp4", "https://res.cloudinary.com/dhbod1bpw/video/upload/v1767179725/vxitorms2cyigocbkikdk.mp4", 
+            "https://res.cloudinary.com/dhbod1bpw/video/upload/v1767182844/miueyuej70ssowsrqsbc.mp4", "https://res.cloudinary.com/dhbod1bpw/video/upload/v1767182846/bfbw8xcq3onknoz8tups.mp4", "https://res.cloudinary.com/dhbod1bpw/video/upload/v1767182848/mxhxvvmizuruwauzccod.mp4", "https://res.cloudinary.com/dhbod1bpw/video/upload/v1767182849/g9l2qmnn0fvukqdefi8m.mp4", "https://res.cloudinary.com/dhbod1bpw/video/upload/v1767182851/eggkhcafuwpd5pj4re29.mp4"
+        ];
+
+        // --- GLOBAL VARIABLES ---
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const mediaContainer = document.getElementById('media-container');
+        const startBtn = document.getElementById('start-btn');
+        const statusEl = document.getElementById('upload-status');
+        const uiLayer = document.getElementById('ui-layer');
+        const startupBg = document.getElementById('startup-bg');
+        
+        let width, height;
+        let particles = [], textParticles = [];
+        let mediaElements = []; // Stores objects with physics
+        let displayedMedia = []; 
+        const MAX_DISPLAYED = 12; // Adjusted for density
+        let sequenceIndex = 0;
+        const sequence = [
+            "5", "4", "3", "2", "1", "2026",
+            "新年快乐", "愿我的女孩", "新的一年", "好运+1", "幸福+1", "健康+1", "财富+∞", "平安喜乐",
+            "不掉眼泪", "勇敢大胆", "做自己 爱自己", "爱笑被爱", "乐观开心",
+            "逢考必过", "自信满满", "不生气 不放弃", "前程似锦", "所愿必成",
+            "睡得香 没烦恼", "不内耗", "越来越美", "快乐加倍", 
+            "岁岁平安", "所念皆所致至", "万事有我在"
+        ];        
+        let countdownInterval = null;
+        let countdownElement = document.getElementById('new-year-countdown');
+        let isTransitioning = false;
+        let mainVideoBlob = null; // For the background video
+
+        // --- RESIZE HANDLER ---
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // --- INITIALIZATION ---
+        window.addEventListener('load', () => {
+            initData();
+            initUploadDecorations();
+            initCountdown();
+            // Try to auto-fix the music iframe interaction
+            document.addEventListener('click', startMusic, { once: true });
+        });
+
+        // Load Hardcoded Data
+        function initData() {
+            // Populate media pool from hardcoded array
+            MEMORIES.forEach(url => {
+                const isVideo = url.endsWith('.mp4');
+                // Auto-detect the last video as the main background video
+                if (isVideo && !mainVideoBlob) {
+                    // We'll use the last video in the list as default if no specific logic
+                    // But for now, let's grab the very last video for the "Main Video" feature
+                }
+            });
+            
+            // Set the main video to the LAST video in the array by default
+            const videos = MEMORIES.filter(m => m.endsWith('.mp4'));
+            if (videos.length > 0) {
+                mainVideoBlob = videos[videos.length - 1]; // Use the last video
+            }
+
+            statusEl.textContent = `🎁 已预加载 ${MEMORIES.length} 个璀璨回忆`;
+        }
+
+        // --- ANIMATION LOOP ---
+        function loop() {
+            // Clear canvas with trail effect
+            ctx.globalCompositeOperation = 'destination-out';
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+            ctx.fillRect(0, 0, width, height);
+            ctx.globalCompositeOperation = 'lighter';
+
+            // Floating Media Physics (HTML Elements)
+            mediaElements.forEach(m => {
+                if (!m.dom) return;
+                m.x += m.vx;
+                m.y += m.vy;
+                
+                // Bounce off edges
+                if (m.x < 5 || m.x > 85) m.vx *= -1; 
+                if (m.y < 5 || m.y > 85) m.vy *= -1;
+                
+                m.dom.style.left = m.x + '%';
+                m.dom.style.top = m.y + '%';
+            });
+
+            // Particles (Canvas)
+            particles = particles.filter(p => p.alpha > 0);
+            particles.forEach(p => { p.update(); p.draw(); });
+            
+            textParticles = textParticles.filter(p => p.alpha > 0);
+            textParticles.forEach(p => { p.update(); p.draw(); });
+
+            // Random fireworks
+            if (sequenceIndex >= 5 && Math.random() < 0.05) {
+                const x = Math.random() * width;
+                const y = Math.random() * height / 2;
+                createFirework(x, y);
+            }
+
+            requestAnimationFrame(loop);
+        }
+
+        // --- MEDIA HANDLING (HTML DOM) ---
+        function spawnFloatingMedia() {
+            if (displayedMedia.length >= MAX_DISPLAYED) {
+                // Remove oldest
+                const old = displayedMedia.shift();
+                removeMediaElement(old);
+            }
+
+            // Pick random memory
+            const url = MEMORIES[Math.floor(Math.random() * MEMORIES.length)];
+            const isVideo = url.endsWith('.mp4');
+            
+            const el = document.createElement(isVideo ? 'video' : 'img');
+            el.src = url;
+            el.className = 'floating-media';
+            
+            if (isVideo) {
+                el.muted = true;
+                el.loop = true;
+                el.play().catch(e => {}); // Ignore autoplay errors
+            }
+
+            // Random position and size
+            const size = Math.random() * 150 + 120; // 120-270px
+            const left = Math.random() * 80 + 5;
+            const top = Math.random() * 80 + 5;
+            
+            el.style.width = size + 'px';
+            el.style.left = left + '%';
+            el.style.top = top + '%';
+            el.style.transform = `rotate(${(Math.random()-0.5)*30}deg)`; // Slight rotation
+
+            mediaContainer.appendChild(el);
+
+            // Add to physics array
+            const mediaObj = {
+                dom: el,
+                vx: (Math.random() - 0.5) * 0.4,
+                vy: (Math.random() - 0.5) * 0.4,
+                x: left,
+                y: top
+            };
+            
+            mediaElements.push(mediaObj);
+            displayedMedia.push(mediaObj);
+
+            // Fade in
+            requestAnimationFrame(() => el.style.opacity = '0.9');
+        }
+
+        function removeMediaElement(mediaObj) {
+            if (!mediaObj) return;
+            mediaObj.dom.style.opacity = '0';
+            setTimeout(() => {
+                if (mediaObj.dom.parentNode) mediaObj.dom.parentNode.removeChild(mediaObj.dom);
+            }, 1000);
+            
+            const idx = mediaElements.indexOf(mediaObj);
+            if (idx > -1) mediaElements.splice(idx, 1);
+        }
+
+        // --- FIREWORKS (Canvas) ---
+        class Particle {
+            constructor(x, y, hue, isText) {
+                this.x = x; this.y = y; this.hue = hue; this.isText = isText;
+                this.alpha = 1; this.decay = Math.random() * 0.01 + 0.005;
+                this.vx = (Math.random() - 0.5) * 5;
+                this.vy = (Math.random() - 0.5) * 5;
+                this.size = isText ? 2 : Math.random() * 2 + 1;
+                // Gravity
+                this.gy = 0.05;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += this.gy;
+                this.alpha -= this.decay;
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = `hsla(${this.hue}, 100%, 60%, ${this.alpha})`;
+                ctx.fill();
+            }
+        }
+
+        // Text Fireworks
+        class TextParticle extends Particle {
+            constructor(x, y, hue, tx, ty) {
+                super(x, y, hue, true);
+                this.tx = tx; this.ty = ty; // Target positions
+                this.vx = (Math.random() - 0.5) * 10;
+                this.vy = (Math.random() - 0.5) * 10;
+                this.decay = 0.008;
+            }
+            update() {
+                // Move towards target
+                this.x += (this.tx - this.x) * 0.1;
+                this.y += (this.ty - this.y) * 0.1;
+                this.alpha -= 0.002; // Fade slower
+            }
+        }
+
+        function createFirework(x, y) {
+            const hue = Math.random() * 360;
+            for (let i = 0; i < 60; i++) {
+                particles.push(new Particle(x, y, hue, false));
+            }
+        }
+
+        function createTextFirework(text) {
+            // Create off-screen canvas to read pixels
+            const tCanvas = document.createElement('canvas');
+            const tCtx = tCanvas.getContext('2d');
+            tCanvas.width = width; tCanvas.height = height;
+            
+            // Draw text
+            tCtx.font = "bold 150px Arial";
+            tCtx.fillStyle = "white";
+            tCtx.textAlign = "center";
+            tCtx.textBaseline = "middle";
+            tCtx.fillText(text, width / 2, height / 2);
+
+            // Read pixels
+            const idata = tCtx.getImageData(0, 0, width, height).data;
+            const skip = 8; // Pixel skip for performance
+
+            const hue = Math.random() * 360;
+            
+            for (let y = 0; y < height; y += skip) {
+                for (let x = 0; x < width; x += skip) {
+                    if (idata[(y * width + x) * 4 + 3] > 128) {
+                        // Spawn particle from center to target text position
+                        textParticles.push(new TextParticle(width/2, height, hue, x, y));
+                    }
+                }
+            }
+        }
+
+        // --- TIMELINE SEQUENCE ---
+        function runSequence() {
+            if (sequenceIndex >= sequence.length) return;
+
+            const text = sequence[sequenceIndex];
+            createTextFirework(text);
+
+            // Trigger events based on specific text
+            if (text === "2026") {
+                // Big fireworks
+                for(let i=0; i<5; i++) setTimeout(() => createFirework(Math.random()*width, Math.random()*height/2), i*300);
+                
+                // Play Main Video (Background)
+                setTimeout(playMainVideo, 2000);
+            }
+
+            sequenceIndex++;
+            setTimeout(runSequence, 3000); // 3 seconds per word
+        }
+
+        function playMainVideo() {
+            if (!mainVideoBlob) return;
+            const video = document.getElementById('main-video-player');
+            const layer = document.getElementById('central-video-layer');
+            
+            video.src = mainVideoBlob;
+            layer.style.opacity = 0.5; // Set your desired opacity here
+            video.play().catch(e => console.log("Video autoplay failed", e));
+        }
+
+        // --- START LOGIC ---
+        startBtn.onclick = () => {
+            if (isTransitioning) return;
+            isTransitioning = true;
+
+            // Fade out UI
+            uiLayer.style.opacity = 0;
+            startupBg.style.opacity = 0;
+            
+            setTimeout(() => {
+                uiLayer.style.display = 'none';
+                startupBg.style.display = 'none';
+                document.getElementById('upload-canvas').style.display = 'none';
+                document.getElementById('new-year-countdown').style.display = 'none';
+                
+                // Start animation
+                loop();
+                runSequence();
+                
+                // Start floating images loop
+                setInterval(spawnFloatingMedia, 2000);
+            }, 1000);
+        };
+
+        // --- EXTRAS ---
+        function initUploadDecorations() {
+            // Initial simple fireworks for the start screen
+            const uc = document.getElementById('upload-canvas');
+            const uctx = uc.getContext('2d');
+            uc.width = window.innerWidth; uc.height = window.innerHeight;
+            
+            let ups = [];
+            function uLoop() {
+                if (isTransitioning) return;
+                uctx.globalCompositeOperation = 'destination-out';
+                uctx.fillStyle = 'rgba(0,0,0,0.1)';
+                uctx.fillRect(0,0,uc.width, uc.height);
+                uctx.globalCompositeOperation = 'lighter';
+                
+                if (Math.random() < 0.05) {
+                    const x = Math.random() * uc.width;
+                    const y = Math.random() * uc.height / 2;
+                    const c = Math.random() * 360;
+                    for(let i=0;i<30;i++){
+                        ups.push({x:x, y:y, vx:(Math.random()-0.5)*4, vy:(Math.random()-0.5)*4, a:1, c:c});
+                    }
+                }
+                
+                ups.forEach((p,i) => {
+                    p.x += p.vx; p.y += p.vy; p.a -= 0.02;
+                    uctx.beginPath(); uctx.arc(p.x, p.y, 2, 0, Math.PI*2);
+                    uctx.fillStyle = `hsla(${p.c}, 100%, 50%, ${p.a})`;
+                    uctx.fill();
+                    if(p.a<=0) ups.splice(i,1);
+                });
+                requestAnimationFrame(uLoop);
+            }
+            uLoop();
+        }
+
+        function initCountdown() {
+            countdownElement.style.display = 'block';
+            setInterval(() => {
+                const now = new Date();
+                const target = new Date(2026, 0, 1);
+                const diff = target - now;
+                if (diff <= 0) {
+                    countdownElement.innerText = "🎉 HAPPY NEW YEAR! 🎉";
+                    return;
+                }
+                const d = Math.floor(diff / (1000*60*60*24));
+                const h = Math.floor((diff % (1000*60*60*24)) / (1000*60*60));
+                const m = Math.floor((diff % (1000*60*60)) / (1000*60));
+                const s = Math.floor((diff % (1000*60)) / 1000);
+                countdownElement.innerText = `2026 倒计时: ${d}天 ${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+            }, 1000);
+        }
+
+        function toggleMusicVisibility() {
+            document.getElementById('music-wrapper').classList.toggle('music-hidden');
+            document.getElementById('music-summoner').classList.toggle('summoner-hidden');
+        }
+        function startMusic() {
+            const ifr = document.getElementById('music-iframe');
+            ifr.src = ifr.src; // Reload to trigger autoplay permission
+        }
+        function toggleFullScreen() {
+            if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+            else document.exitFullscreen();
+        }
+    </script>
+</body>
+</html>
